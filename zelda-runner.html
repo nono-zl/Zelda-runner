@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>塞尔达跑酷 - Zelda Runner</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Press Start 2P', cursive;
+            background: linear-gradient(180deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                radial-gradient(circle at 20% 30%, rgba(192, 192, 192, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(255, 215, 0, 0.05) 0%, transparent 50%);
+            pointer-events: none;
+        }
+        
+        .game-container {
+            position: relative;
+            z-index: 1;
+        }
+        
+        .game-title {
+            color: #C0C0C0;
+            text-shadow: 
+                3px 3px 0 #4a4a4a,
+                -1px -1px 0 #4a4a4a,
+                1px -1px 0 #4a4a4a,
+                -1px 1px 0 #4a4a4a,
+                0 0 20px rgba(192, 192, 192, 0.5);
+            font-size: 24px;
+            text-align: center;
+            margin-bottom: 20px;
+            letter-spacing: 2px;
+            animation: titleGlow 2s ease-in-out infinite alternate;
+        }
+        
+        @keyframes titleGlow {
+            from { text-shadow: 3px 3px 0 #4a4a4a, -1px -1px 0 #4a4a4a, 1px -1px 0 #4a4a4a, -1px 1px 0 #4a4a4a, 0 0 20px rgba(192, 192, 192, 0.5); }
+            to { text-shadow: 3px 3px 0 #4a4a4a, -1px -1px 0 #4a4a4a, 1px -1px 0 #4a4a4a, -1px 1px 0 #4a4a4a, 0 0 40px rgba(255, 215, 0, 0.8); }
+        }
+        
+        #gameCanvas {
+            border: 4px solid #5a5a5a;
+            border-radius: 8px;
+            box-shadow: 
+                0 0 0 2px #C0C0C0,
+                0 0 30px rgba(192, 192, 192, 0.3),
+                inset 0 0 20px rgba(0, 0, 0, 0.3);
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            display: block;
+        }
+        
+        .game-ui {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 15px;
+            padding: 10px 20px;
+            background: rgba(0, 0, 0, 0.6);
+            border: 2px solid #C0C0C0;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 10px;
+        }
+        
+        .ui-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .heart {
+            color: #ff4444;
+            font-size: 14px;
+            text-shadow: 0 0 5px rgba(255, 68, 68, 0.5);
+        }
+        
+        .score-text {
+            color: #FFD700;
+        }
+        
+        .apple-count {
+            color: #ff6b6b;
+        }
+        
+        .boost-indicator {
+            color: #00ff88;
+            text-shadow: 0 0 10px rgba(0, 255, 136, 0.8);
+            animation: boostPulse 0.5s ease-in-out infinite alternate;
+        }
+        
+        @keyframes boostPulse {
+            from { opacity: 0.7; }
+            to { opacity: 1; }
+        }
+        
+        .controls-info {
+            margin-top: 15px;
+            text-align: center;
+            color: #B0B0B0;
+            font-size: 8px;
+            line-height: 2;
+        }
+        
+        .controls-info span {
+            color: #C0C0C0;
+            background: rgba(0, 0, 0, 0.4);
+            padding: 4px 8px;
+            border-radius: 4px;
+            border: 1px solid #5a5a5a;
+        }
+        
+        .game-over-screen, .start-screen {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: white;
+            z-index: 10;
+        }
+        
+        .start-screen h1 {
+            color: #C0C0C0;
+            font-size: 28px;
+            margin-bottom: 20px;
+            text-shadow: 4px 4px 0 #4a4a4a;
+        }
+        
+        .start-screen p, .game-over-screen p {
+            font-size: 10px;
+            line-height: 2.5;
+            color: #B0B0B0;
+        }
+        
+        .game-over-screen h2 {
+            color: #ff4444;
+            font-size: 24px;
+            margin-bottom: 20px;
+            text-shadow: 3px 3px 0 #8B0000;
+        }
+        
+        .final-score {
+            color: #FFD700;
+            font-size: 14px;
+            margin: 20px 0;
+        }
+        
+        .restart-btn {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 12px;
+            padding: 15px 30px;
+            background: linear-gradient(180deg, #C0C0C0 0%, #808080 100%);
+            color: #1a1a2e;
+            border: 3px solid #FFD700;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 20px;
+            text-shadow: 1px 1px 0 #E0E0E0;
+            box-shadow: 0 4px 0 #4a4a4a, 0 0 20px rgba(192, 192, 192, 0.5);
+            transition: all 0.1s;
+        }
+        
+        .restart-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 #4a4a4a, 0 0 30px rgba(255, 215, 0, 0.7);
+        }
+        
+        .restart-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #4a4a4a, 0 0 10px rgba(192, 192, 192, 0.3);
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        .triforce {
+            font-size: 30px;
+            margin: 10px 0;
+            animation: spin 4s linear infinite;
+        }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1 class="game-title">⚔️ 塞尔达跑酷 ⚔️</h1>
+        
+        <div style="position: relative;">
+            <canvas id="gameCanvas" width="800" height="400"></canvas>
+            
+            <!-- 开始界面 -->
+            <div class="start-screen" id="startScreen">
+                <div class="triforce">🔺</div>
+                <h1>ZELDA RUNNER</h1>
+                <p>收集苹果获得加速与无敌</p>
+                <p>E键挥剑 R键盾击</p>
+                <p>每3000分出现心心回复生命</p>
+                <p>跑得越远分数越高！</p>
+                <button class="restart-btn" onclick="startGame()">开始游戏</button>
+            </div>
+            
+            <!-- 游戏结束界面 -->
+            <div class="game-over-screen hidden" id="gameOverScreen">
+                <h2>GAME OVER</h2>
+                <div class="final-score">
+                    <p>最终得分</p>
+                    <p style="font-size: 24px; margin-top: 10px;" id="finalScore">0</p>
+                </div>
+                <p id="distanceText">距离: 0 米</p>
+                <p id="killsText">击败怪物: 0</p>
+                <button class="restart-btn" onclick="restartGame()">再来一次</button>
+            </div>
+        </div>
+        
+        <div class="game-ui">
+            <div class="ui-item">
+                <span class="heart" id="hearts">❤️❤️❤️</span>
+            </div>
+            <div class="ui-item">
+                <span class="score-text">分数: <span id="score">0</span></span>
+            </div>
+            <div class="ui-item">
+                <span class="apple-count">🍎 <span id="apples">0</span></span>
+            </div>
+            <div class="ui-item">
+                <span class="boost-indicator hidden" id="boostIndicator">⚡ 加速中!</span>
+            </div>
+        </div>
+        
+        <div class="controls-info">
+            <span>空格 / ↑</span> 跳跃 &nbsp;&nbsp;
+            <span>E</span> 剑攻击 &nbsp;&nbsp;
+            <span>R</span> 盾击打飞 &nbsp;&nbsp;
+            <span>P</span> 暂停
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // 游戏状态
+        let gameState = 'start';
+        let score = 0;
+        let distance = 0;
+        let applesCollected = 0;
+        let monstersKilled = 0;
+        let gameSpeed = 5;
+        let baseSpeed = 5;
+        let boostActive = false;
+        let boostTimer = 0;
+        let boostDuration = 180; // 3秒加速（缩短了）
+        
+        // 白天黑夜系统
+        let dayNightTimer = 0;
+        let dayNightCycle = 1200; // 20秒一个循环
+        let isNight = false;
+        
+        // 爱心系统
+        let lastHeartScore = 0;
+        let hearts = [];
+        
+        // 生成计时器
+        let appleSpawnTimer = 0;
+        let appleSpawnInterval = 180;
+        let monsterSpawnTimer = 0;
+        let monsterSpawnInterval = 240;
+        
+        // 玩家状态
+        const player = {
+            x: 100,
+            y: 0,
+            width: 40,
+            height: 50,
+            velocityY: 0,
+            isJumping: false,
+            isSwordAttacking: false,
+            isShieldAttacking: false,
+            attackTimer: 0,
+            attackDuration: 20,
+            attackCooldown: 0,
+            shieldCooldown: 0,
+            invincible: false,
+            invincibleTimer: 0,
+            health: 3,
+            maxHealth: 5, // 最大5颗心
+            frame: 0,
+            frameTimer: 0
+        };
+        
+        const groundY = canvas.height - 80;
+        
+        // 游戏对象数组
+        let apples = [];
+        let monsters = [];
+        let particles = [];
+        let clouds = [];
+        let stars = [];
+        let attackEffects = [];
+        
+        // 重力
+        const gravity = 0.6;
+        const jumpForce = -14;
+        
+        // 初始化星星（夜晚用）
+        function initStars() {
+            stars = [];
+            for (let i = 0; i < 50; i++) {
+                stars.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * (groundY - 100),
+                    size: 1 + Math.random() * 2,
+                    twinkle: Math.random() * Math.PI * 2
+                });
+            }
+        }
+        
+        // 初始化云朵
+        function initClouds() {
+            clouds = [];
+            for (let i = 0; i < 4; i++) {
+                clouds.push({
+                    x: Math.random() * canvas.width,
+                    y: 30 + Math.random() * 80,
+                    width: 50 + Math.random() * 30,
+                    height: 15 + Math.random() * 10,
+                    speed: 0.2 + Math.random() * 0.3
+                });
+            }
+        }
+        
+        // 获取当前昼夜因子 (0=白天, 1=黑夜)
+        function getDayNightFactor() {
+            const progress = (dayNightTimer % dayNightCycle) / dayNightCycle;
+            // 使用正弦波平滑过渡
+            return (Math.sin(progress * Math.PI * 2 - Math.PI / 2) + 1) / 2;
+        }
+        
+        // 绘制像素风格的林克（银色衣服）
+        function drawPlayer() {
+            ctx.save();
+            
+            const px = player.x;
+            const py = player.y;
+            
+            // 无敌闪烁效果
+            if (player.invincible && Math.floor(player.invincibleTimer / 5) % 2 === 0) {
+                ctx.globalAlpha = 0.5;
+            }
+            
+            // 加速光环效果
+            if (boostActive) {
+                ctx.shadowColor = '#00ff88';
+                ctx.shadowBlur = 20;
+            }
+            
+            // 身体（银色 tunik）
+            ctx.fillStyle = '#C0C0C0';
+            ctx.fillRect(px + 8, py + 20, 24, 25);
+            
+            // 银色衣服阴影
+            ctx.fillStyle = '#A0A0A0';
+            ctx.fillRect(px + 8, py + 35, 24, 10);
+            
+            // 银色衣服高光
+            ctx.fillStyle = '#E0E0E0';
+            ctx.fillRect(px + 10, py + 22, 8, 8);
+            
+            // 头部
+            ctx.fillStyle = '#FFCC80';
+            ctx.fillRect(px + 10, py + 5, 20, 18);
+            
+            // 头发（金色）
+            ctx.fillStyle = '#FFD700';
+            ctx.fillRect(px + 8, py, 24, 10);
+            ctx.fillRect(px + 6, py + 2, 4, 8);
+            ctx.fillRect(px + 30, py + 2, 4, 8);
+            
+            // 帽子（银色）
+            ctx.fillStyle = '#C0C0C0';
+            ctx.fillRect(px + 5, py + 2, 30, 8);
+            ctx.fillRect(px + 32, py + 5, 8, 4);
+            // 帽子装饰
+            ctx.fillStyle = '#FFD700';
+            ctx.fillRect(px + 18, py + 3, 4, 6);
+            
+            // 眼睛
+            ctx.fillStyle = '#1565C0';
+            ctx.fillRect(px + 14, py + 12, 4, 4);
+            ctx.fillRect(px + 22, py + 12, 4, 4);
+            
+            // 腿（跑动动画）
+            ctx.fillStyle = '#808080';
+            const legOffset = player.isJumping ? 5 : Math.sin(player.frame * 0.3) * 4;
+            ctx.fillRect(px + 10, py + 42, 8, 10 + legOffset);
+            ctx.fillRect(px + 22, py + 42, 8, 10 - legOffset);
+            
+            // 靴子
+            ctx.fillStyle = '#505050';
+            ctx.fillRect(px + 8, py + 48 + legOffset, 12, 4);
+            ctx.fillRect(px + 20, py + 48 - legOffset, 12, 4);
+            
+            // 剑攻击
+            if (player.isSwordAttacking) {
+                ctx.fillStyle = '#E8E8E8';
+                const swordAngle = (player.attackTimer / player.attackDuration) * Math.PI - Math.PI / 2;
+                ctx.save();
+                ctx.translate(px + 35, py + 25);
+                ctx.rotate(swordAngle - Math.PI / 4);
+                ctx.fillRect(0, -4, 65, 8); // 剑更长更宽了
+                // 剑尖
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(55, -3, 10, 6);
+                // 剑柄
+                ctx.fillStyle = '#8B4513';
+                ctx.fillRect(-8, -5, 10, 10);
+                // 护手
+                ctx.fillStyle = '#FFD700';
+                ctx.fillRect(-2, -10, 4, 20);
+                ctx.restore();
+            } else if (player.isShieldAttacking) {
+                // 盾攻击动画 - 盾牌向前推得更远
+                ctx.fillStyle = '#1565C0';
+                ctx.fillRect(px + 35, py + 15, 25, 35); // 更大的盾
+                ctx.fillStyle = '#FFD700';
+                ctx.fillRect(px + 44, py + 25, 7, 16);
+                // 盾牌银色边缘
+                ctx.fillStyle = '#C0C0C0';
+                ctx.fillRect(px + 33, py + 13, 29, 5);
+                ctx.fillRect(px + 33, py + 47, 29, 5);
+                ctx.fillRect(px + 33, py + 13, 5, 39);
+                ctx.fillRect(px + 57, py + 13, 5, 39);
+                // 盾牌边缘
+                ctx.fillStyle = '#C0C0C0';
+                ctx.fillRect(px + 28, py + 16, 24, 4);
+                ctx.fillRect(px + 28, py + 44, 24, 4);
+            } else {
+                // 待机时的剑
+                ctx.fillStyle = '#E8E8E8';
+                ctx.fillRect(px + 32, py + 20, 4, 25);
+                ctx.fillStyle = '#8B4513';
+                ctx.fillRect(px + 30, py + 42, 8, 5);
+                ctx.fillStyle = '#FFD700';
+                ctx.fillRect(px + 28, py + 40, 12, 3);
+                
+                // 盾牌（左手边）
+                ctx.fillStyle = '#1565C0';
+                ctx.fillRect(px - 5, py + 22, 10, 20);
+                ctx.fillStyle = '#FFD700';
+                ctx.fillRect(px - 2, py + 28, 4, 8);
+                // 盾牌银色边缘
+                ctx.fillStyle = '#C0C0C0';
+                ctx.fillRect(px - 6, py + 20, 12, 3);
+                ctx.fillRect(px - 6, py + 40, 12, 3);
+            }
+            
+            ctx.restore();
+        }
+        
+        // 绘制苹果
+        function drawApple(apple) {
+            const ax = apple.x;
+            const ay = apple.y + Math.sin(Date.now() * 0.005 + apple.x) * 3;
+            
+            // 苹果主体
+            ctx.fillStyle = '#ff4444';
+            ctx.beginPath();
+            ctx.arc(ax + 12, ay + 14, 12, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 苹果高光
+            ctx.fillStyle = '#ff8888';
+            ctx.beginPath();
+            ctx.arc(ax + 8, ay + 10, 4, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 叶子
+            ctx.fillStyle = '#4CAF50';
+            ctx.beginPath();
+            ctx.ellipse(ax + 16, ay + 2, 6, 4, -0.3, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 茎
+            ctx.fillStyle = '#5D4037';
+            ctx.fillRect(ax + 11, ay, 3, 5);
+            
+            // 发光效果
+            ctx.shadowColor = '#ff4444';
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.arc(ax + 12, ay + 14, 14, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(255, 68, 68, 0.3)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+        }
+        
+        // 绘制爱心
+        function drawHeart(heart) {
+            const hx = heart.x;
+            const hy = heart.y + Math.sin(Date.now() * 0.008 + heart.x) * 5;
+            
+            ctx.save();
+            
+            // 发光效果
+            ctx.shadowColor = '#ff4444';
+            ctx.shadowBlur = 15;
+            
+            // 心形（像素风格）
+            ctx.fillStyle = '#ff4444';
+            // 上半部分两个圆
+            ctx.beginPath();
+            ctx.arc(hx + 8, hy + 8, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(hx + 18, hy + 8, 6, 0, Math.PI * 2);
+            ctx.fill();
+            // 下半部分三角形
+            ctx.beginPath();
+            ctx.moveTo(hx + 2, hy + 10);
+            ctx.lineTo(hx + 13, hy + 26);
+            ctx.lineTo(hx + 24, hy + 10);
+            ctx.fill();
+            
+            // 高光
+            ctx.fillStyle = '#ff8888';
+            ctx.beginPath();
+            ctx.arc(hx + 6, hy + 6, 2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.restore();
+        }
+        
+        // 绘制怪物
+        function drawMonster(monster) {
+            const mx = monster.x;
+            const my = monster.y;
+            
+            // 被打飞状态的旋转效果
+            if (monster.knockedBack) {
+                ctx.save();
+                ctx.translate(mx + 20, my + 26);
+                ctx.rotate(monster.rotation || 0);
+                ctx.translate(-20, -26);
+            }
+            
+            // 身体
+            ctx.fillStyle = monster.type === 0 ? '#8BC34A' : '#FF7043';
+            ctx.fillRect(mx + 5, my + 15, 30, 30);
+            
+            // 头
+            ctx.fillStyle = monster.type === 0 ? '#9CCC65' : '#FF8A65';
+            ctx.fillRect(mx + 2, my, 36, 20);
+            
+            // 角/耳朵
+            ctx.fillStyle = monster.type === 0 ? '#558B2F' : '#BF360C';
+            ctx.beginPath();
+            ctx.moveTo(mx + 5, my);
+            ctx.lineTo(mx, my - 10);
+            ctx.lineTo(mx + 12, my);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(mx + 35, my);
+            ctx.lineTo(mx + 40, my - 10);
+            ctx.lineTo(mx + 28, my);
+            ctx.fill();
+            
+            // 眼睛
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(mx + 8, my + 6, 8, 8);
+            ctx.fillRect(mx + 24, my + 6, 8, 8);
+            ctx.fillStyle = '#ff0000';
+            ctx.fillRect(mx + 10, my + 8, 4, 4);
+            ctx.fillRect(mx + 26, my + 8, 4, 4);
+            
+            // 嘴
+            ctx.fillStyle = '#3E2723';
+            ctx.fillRect(mx + 12, my + 15, 16, 4);
+            // 牙齿
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(mx + 14, my + 15, 3, 5);
+            ctx.fillRect(mx + 23, my + 15, 3, 5);
+            
+            // 腿
+            const legAnim = monster.knockedBack ? 0 : Math.sin(Date.now() * 0.01 + monster.x) * 3;
+            ctx.fillStyle = monster.type === 0 ? '#689F38' : '#E64A19';
+            ctx.fillRect(mx + 8, my + 42, 8, 10 + legAnim);
+            ctx.fillRect(mx + 24, my + 42, 8, 10 - legAnim);
+            
+            // 武器（棒子）
+            ctx.fillStyle = '#5D4037';
+            ctx.fillRect(mx + 35, my + 18, 15, 5);
+            ctx.fillStyle = '#3E2723';
+            ctx.beginPath();
+            ctx.arc(mx + 50, my + 20, 6, 0, Math.PI * 2);
+            ctx.fill();
+            
+            if (monster.knockedBack) {
+                ctx.restore();
+            }
+        }
+        
+        // 绘制地面
+        function drawGround() {
+            const nightFactor = getDayNightFactor();
+            
+            // 草地
+            const grassDay = '#4CAF50';
+            const grassNight = '#1B5E20';
+            ctx.fillStyle = lerpColor(grassDay, grassNight, nightFactor);
+            ctx.fillRect(0, groundY, canvas.width, 20);
+            
+            // 草地纹理
+            const grassLightDay = '#66BB6A';
+            const grassLightNight = '#2E7D32';
+            ctx.fillStyle = lerpColor(grassLightDay, grassLightNight, nightFactor);
+            for (let i = 0; i < canvas.width; i += 15) {
+                ctx.fillRect(i + (distance * 2) % 15, groundY, 3, 5);
+            }
+            
+            // 泥土层
+            const dirtDay = '#8B4513';
+            const dirtNight = '#3E2723';
+            ctx.fillStyle = lerpColor(dirtDay, dirtNight, nightFactor);
+            ctx.fillRect(0, groundY + 20, canvas.width, canvas.height - groundY - 20);
+        }
+        
+        // 颜色插值
+        function lerpColor(color1, color2, t) {
+            const c1 = hexToRgb(color1);
+            const c2 = hexToRgb(color2);
+            const r = Math.round(c1.r + (c2.r - c1.r) * t);
+            const g = Math.round(c1.g + (c2.g - c1.g) * t);
+            const b = Math.round(c1.b + (c2.b - c1.b) * t);
+            return `rgb(${r}, ${g}, ${b})`;
+        }
+        
+        function hexToRgb(hex) {
+            const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+            return result ? {
+                r: parseInt(result[1], 16),
+                g: parseInt(result[2], 16),
+                b: parseInt(result[3], 16)
+            } : { r: 0, g: 0, b: 0 };
+        }
+        
+        // 绘制背景（简约风格 + 白天黑夜）
+        function drawBackground() {
+            const nightFactor = getDayNightFactor();
+            
+            // 天空渐变 - 白天到黑夜
+            const skyTopDay = '#87CEEB';
+            const skyTopNight = '#0a0a20';
+            const skyMidDay = '#B2EBF2';
+            const skyMidNight = '#1a1a3e';
+            const skyBottomDay = '#E8F5E9';
+            const skyBottomNight = '#0d1a0d';
+            
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, lerpColor(skyTopDay, skyTopNight, nightFactor));
+            gradient.addColorStop(0.5, lerpColor(skyMidDay, skyMidNight, nightFactor));
+            gradient.addColorStop(1, lerpColor(skyBottomDay, skyBottomNight, nightFactor));
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // 星星（夜晚显示）
+            if (nightFactor > 0.3) {
+                ctx.fillStyle = `rgba(255, 255, 255, ${(nightFactor - 0.3) * 1.5})`;
+                stars.forEach(star => {
+                    const twinkle = Math.sin(Date.now() * 0.003 + star.twinkle) * 0.5 + 0.5;
+                    ctx.globalAlpha = twinkle * (nightFactor - 0.3) * 1.5;
+                    ctx.fillRect(star.x, star.y, star.size, star.size);
+                });
+                ctx.globalAlpha = 1;
+            }
+            
+            // 太阳/月亮
+            const sunMoonX = 650;
+            const sunMoonY = 60 + nightFactor * 20;
+            
+            if (nightFactor < 0.7) {
+                // 太阳
+                ctx.fillStyle = `rgba(255, 215, 0, ${1 - nightFactor})`;
+                ctx.shadowColor = '#FFD700';
+                ctx.shadowBlur = 30 * (1 - nightFactor);
+                ctx.beginPath();
+                ctx.arc(sunMoonX, sunMoonY, 30, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+            
+            if (nightFactor > 0.3) {
+                // 月亮
+                ctx.fillStyle = `rgba(240, 240, 255, ${(nightFactor - 0.3) * 1.5})`;
+                ctx.shadowColor = '#E0E0FF';
+                ctx.shadowBlur = 20 * (nightFactor - 0.3);
+                ctx.beginPath();
+                ctx.arc(sunMoonX - 100, sunMoonY + 20, 25, 0, Math.PI * 2);
+                ctx.fill();
+                // 月亮阴影
+                ctx.fillStyle = lerpColor(skyTopDay, skyTopNight, nightFactor);
+                ctx.beginPath();
+                ctx.arc(sunMoonX - 92, sunMoonY + 15, 20, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+            
+            // 云朵（简约风格）
+            const cloudAlpha = 1 - nightFactor * 0.7;
+            ctx.fillStyle = `rgba(255, 255, 255, ${cloudAlpha * 0.8})`;
+            clouds.forEach(cloud => {
+                ctx.beginPath();
+                ctx.arc(cloud.x, cloud.y, cloud.height, 0, Math.PI * 2);
+                ctx.arc(cloud.x + cloud.width * 0.4, cloud.y - 3, cloud.height * 0.7, 0, Math.PI * 2);
+                ctx.arc(cloud.x + cloud.width * 0.7, cloud.y, cloud.height * 0.8, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            
+            // 简约远山（单层）
+            const mountainDay = '#81C784';
+            const mountainNight = '#1B3D1B';
+            ctx.fillStyle = lerpColor(mountainDay, mountainNight, nightFactor);
+            ctx.beginPath();
+            ctx.moveTo(0, groundY);
+            for (let i = 0; i <= canvas.width; i += 120) {
+                const offset = (distance * 0.2 + i) % 500;
+                ctx.lineTo(i, groundY - 40 - Math.sin(offset * 0.015) * 25);
+            }
+            ctx.lineTo(canvas.width, groundY);
+            ctx.fill();
+        }
+        
+        // 绘制粒子效果
+        function drawParticles() {
+            particles.forEach(p => {
+                ctx.globalAlpha = p.life;
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x, p.y, p.size, p.size);
+            });
+            ctx.globalAlpha = 1;
+        }
+        
+        // 绘制攻击特效
+        function drawAttackEffects() {
+            attackEffects.forEach(effect => {
+                ctx.save();
+                ctx.globalAlpha = effect.life;
+                ctx.strokeStyle = effect.color || '#fff';
+                ctx.lineWidth = effect.width || 3;
+                ctx.beginPath();
+                ctx.arc(effect.x, effect.y, effect.radius, effect.startAngle, effect.endAngle);
+                ctx.stroke();
+                ctx.restore();
+            });
+        }
+        
+        // 创建粒子
+        function createParticles(x, y, color, count, speed = 8) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * speed,
+                    vy: (Math.random() - 0.5) * speed - 2,
+                    size: 3 + Math.random() * 4,
+                    color: color,
+                    life: 1
+                });
+            }
+        }
+        
+        // 创建剑攻击特效
+        function createSwordEffect(x, y) {
+            attackEffects.push({
+                x: x + 85, // 特效超远
+                y: y + 25,
+                radius: 40, // 超大范围
+                startAngle: -Math.PI / 2.2,
+                endAngle: Math.PI / 2.2,
+                life: 1,
+                color: '#fff',
+                width: 6
+            });
+            // 额外剑气波纹
+            attackEffects.push({
+                x: x + 100,
+                y: y + 25,
+                radius: 20,
+                startAngle: -Math.PI / 3,
+                endAngle: Math.PI / 3,
+                life: 0.8,
+                color: '#FFD700',
+                width: 3
+            });
+        }
+        
+        // 创建盾攻击特效
+        function createShieldEffect(x, y) {
+            attackEffects.push({
+                x: x + 70, // 特效超远
+                y: y + 30,
+                radius: 30, // 超大范围
+                startAngle: -Math.PI / 2,
+                endAngle: Math.PI / 2,
+                life: 1,
+                color: '#4FC3F7',
+                width: 10
+            });
+            // 额外护盾波纹
+            attackEffects.push({
+                x: x + 65,
+                y: y + 30,
+                radius: 15,
+                startAngle: -Math.PI / 2.5,
+                endAngle: Math.PI / 2.5,
+                life: 0.7,
+                color: '#fff',
+                width: 4
+            });
+        }
+        
+        // 生成苹果
+        function spawnApple() {
+            apples.push({
+                x: canvas.width + 50,
+                y: groundY - 60 - Math.random() * 100,
+                width: 24,
+                height: 24,
+                collected: false
+            });
+        }
+        
+        // 生成爱心
+        function spawnHeart() {
+            hearts.push({
+                x: canvas.width + 50,
+                y: groundY - 80 - Math.random() * 80,
+                width: 26,
+                height: 26,
+                collected: false
+            });
+        }
+        
+        // 生成怪物
+        function spawnMonster() {
+            monsters.push({
+                x: canvas.width + 50,
+                y: groundY - 52,
+                width: 40,
+                height: 52,
+                type: Math.random() > 0.5 ? 0 : 1,
+                speed: 1 + Math.random() * 2,
+                alive: true,
+                knockedBack: false,
+                knockbackVelocity: 0,
+                rotation: 0,
+                hitTimer: 0
+            });
+        }
+        
+        // 玩家跳跃
+        function jump() {
+            if (!player.isJumping && gameState === 'playing') {
+                player.velocityY = jumpForce;
+                player.isJumping = true;
+                createParticles(player.x + 20, player.y + 50, '#A0A0A0', 5, 6);
+            }
+        }
+        
+        // 剑攻击
+        function swordAttack() {
+            if (!player.isSwordAttacking && !player.isShieldAttacking && player.attackCooldown <= 0 && gameState === 'playing') {
+                player.isSwordAttacking = true;
+                player.attackTimer = player.attackDuration;
+                player.attackCooldown = 15; // 冷却更短
+                createSwordEffect(player.x, player.y);
+                
+                // 超大攻击范围 - 轻松秒杀
+                monsters.forEach(monster => {
+                    if (monster.alive && !monster.knockedBack) {
+                        const attackRange = {
+                            x: player.x,
+                            y: player.y - 30,
+                            width: 150, // 超远攻击距离
+                            height: 110  // 超大范围
+                        };
+                        if (checkCollision(attackRange, monster)) {
+                            monster.alive = false;
+                            monstersKilled++;
+                            score += 100;
+                            createParticles(monster.x + 20, monster.y + 20, '#ff4444', 20);
+                            createParticles(monster.x + 20, monster.y + 20, '#FFD700', 15);
+                        }
+                    }
+                });
+            }
+        }
+        
+        // 盾攻击（打飞）
+        function shieldAttack() {
+            if (!player.isSwordAttacking && !player.isShieldAttacking && player.shieldCooldown <= 0 && gameState === 'playing') {
+                player.isShieldAttacking = true;
+                player.attackTimer = 20; // 持续时间更长
+                player.shieldCooldown = 30; // 冷却更短
+                createShieldEffect(player.x, player.y);
+                
+                // 盾击超大范围
+                monsters.forEach(monster => {
+                    if (monster.alive && !monster.knockedBack) {
+                        const attackRange = {
+                            x: player.x + 5,
+                            y: player.y - 20,
+                            width: 120,  // 超远盾击范围
+                            height: 90
+                        };
+                        if (checkCollision(attackRange, monster)) {
+                            // 打飞怪物
+                            monster.knockedBack = true;
+                            monster.knockbackVelocity = 22; // 打飞超远
+                            monster.knockbackUp = -12;
+                            monster.rotation = 0;
+                            score += 50;
+                            createParticles(monster.x + 20, monster.y + 20, '#4FC3F7', 18);
+                            createParticles(monster.x + 20, monster.y + 20, '#fff', 12);
+                        }
+                    }
+                });
+            }
+        }
+        
+        // 碰撞检测
+        function checkCollision(a, b) {
+            return a.x < b.x + b.width &&
+                   a.x + a.width > b.x &&
+                   a.y < b.y + b.height &&
+                   a.y + a.height > b.y;
+        }
+        
+        // 玩家受伤
+        function playerHit() {
+            if (!player.invincible && !boostActive) {
+                player.health--;
+                player.invincible = true;
+                player.invincibleTimer = 120;
+                createParticles(player.x + 20, player.y + 25, '#ff0000', 10);
+                
+                if (player.health <= 0) {
+                    gameOver();
+                }
+                
+                updateHeartsUI();
+            }
+        }
+        
+        // 玩家加血
+        function playerHeal() {
+            if (player.health < player.maxHealth) {
+                player.health++;
+                createParticles(player.x + 20, player.y + 25, '#ff4444', 15);
+                createParticles(player.x + 20, player.y + 25, '#FFD700', 10);
+                updateHeartsUI();
+            }
+        }
+        
+        // 激活加速
+        function activateBoost() {
+            boostActive = true;
+            boostTimer = boostDuration;
+            gameSpeed = baseSpeed * 2;
+            player.invincible = true;
+            document.getElementById('boostIndicator').classList.remove('hidden');
+            createParticles(player.x + 20, player.y + 25, '#00ff88', 20);
+        }
+        
+        // 更新生命值UI
+        function updateHeartsUI() {
+            let heartsHTML = '';
+            for (let i = 0; i < player.maxHealth; i++) {
+                heartsHTML += i < player.health ? '❤️' : '🖤';
+            }
+            document.getElementById('hearts').textContent = heartsHTML;
+        }
+        
+        // 更新游戏
+        function update() {
+            if (gameState !== 'playing') return;
+            
+            // 白天黑夜计时
+            dayNightTimer++;
+            
+            // 更新距离和分数
+            distance += gameSpeed * 0.1;
+            score += Math.floor(gameSpeed * 0.1);
+            document.getElementById('score').textContent = Math.floor(score);
+            
+            // 每3000分生成爱心
+            const currentHeartTier = Math.floor(score / 3000);
+            if (currentHeartTier > lastHeartScore) {
+                lastHeartScore = currentHeartTier;
+                spawnHeart();
+            }
+            
+            // 玩家物理
+            player.velocityY += gravity;
+            player.y += player.velocityY;
+            
+            // 地面碰撞
+            if (player.y + player.height >= groundY) {
+                player.y = groundY - player.height;
+                player.velocityY = 0;
+                player.isJumping = false;
+            }
+            
+            // 玩家动画帧
+            player.frameTimer++;
+            if (player.frameTimer > 5) {
+                player.frame++;
+                player.frameTimer = 0;
+            }
+            
+            // 攻击计时
+            if (player.isSwordAttacking || player.isShieldAttacking) {
+                player.attackTimer--;
+                if (player.attackTimer <= 0) {
+                    player.isSwordAttacking = false;
+                    player.isShieldAttacking = false;
+                }
+            }
+            
+            if (player.attackCooldown > 0) {
+                player.attackCooldown--;
+            }
+            
+            if (player.shieldCooldown > 0) {
+                player.shieldCooldown--;
+            }
+            
+            // 无敌计时
+            if (player.invincible && !boostActive) {
+                player.invincibleTimer--;
+                if (player.invincibleTimer <= 0) {
+                    player.invincible = false;
+                }
+            }
+            
+            // 加速计时
+            if (boostActive) {
+                boostTimer--;
+                if (boostTimer <= 0) {
+                    boostActive = false;
+                    gameSpeed = baseSpeed;
+                    player.invincible = false;
+                    document.getElementById('boostIndicator').classList.add('hidden');
+                }
+                
+                // 加速粒子尾迹
+                if (Math.random() > 0.5) {
+                    createParticles(player.x, player.y + 30 + Math.random() * 20, '#00ff88', 2);
+                }
+            }
+            
+            // 更新云朵
+            clouds.forEach(cloud => {
+                cloud.x -= cloud.speed + gameSpeed * 0.1;
+                if (cloud.x + cloud.width < 0) {
+                    cloud.x = canvas.width + 50;
+                    cloud.y = 30 + Math.random() * 80;
+                }
+            });
+            
+            // 更新苹果
+            apples.forEach((apple, index) => {
+                apple.x -= gameSpeed;
+                
+                if (!apple.collected && checkCollision(player, apple)) {
+                    apple.collected = true;
+                    applesCollected++;
+                    score += 50;
+                    document.getElementById('apples').textContent = applesCollected;
+                    createParticles(apple.x + 12, apple.y + 12, '#ff4444', 10);
+                    createParticles(apple.x + 12, apple.y + 12, '#4CAF50', 5);
+                    activateBoost();
+                }
+                
+                if (apple.x + apple.width < 0) {
+                    apples.splice(index, 1);
+                }
+            });
+            
+            // 更新爱心
+            hearts.forEach((heart, index) => {
+                heart.x -= gameSpeed;
+                
+                if (!heart.collected && checkCollision(player, heart)) {
+                    heart.collected = true;
+                    playerHeal();
+                    score += 200;
+                }
+                
+                if (heart.x + heart.width < 0) {
+                    hearts.splice(index, 1);
+                }
+            });
+            
+            // 更新怪物
+            monsters.forEach((monster, index) => {
+                if (monster.knockedBack) {
+                    // 被打飞状态
+                    monster.x += monster.knockbackVelocity;
+                    monster.knockbackVelocity -= 0.5; // 减速
+                    monster.y += monster.knockbackUp;
+                    monster.knockbackUp += 0.8; // 重力
+                    monster.rotation += 0.3;
+                    
+                    // 落地后死亡
+                    if (monster.y > groundY - 20) {
+                        monster.alive = false;
+                        monster.knockedBack = false;
+                        monstersKilled++;
+                        score += 50; // 摔死加分
+                    }
+                } else if (monster.alive) {
+                    monster.x -= gameSpeed + monster.speed;
+                    
+                    if (checkCollision(player, monster)) {
+                        playerHit();
+                    }
+                    
+                    if (monster.hitTimer > 0) {
+                        monster.hitTimer--;
+                    }
+                } else {
+                    monster.y += 5;
+                }
+                
+                if (monster.x + monster.width < 0 || monster.y > canvas.height) {
+                    monsters.splice(index, 1);
+                }
+            });
+            
+            // 更新粒子
+            particles.forEach((p, index) => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.2;
+                p.life -= 0.02;
+                if (p.life <= 0) {
+                    particles.splice(index, 1);
+                }
+            });
+            
+            // 更新攻击特效
+            attackEffects.forEach((effect, index) => {
+                effect.radius += 4;
+                effect.life -= 0.07;
+                if (effect.life <= 0) {
+                    attackEffects.splice(index, 1);
+                }
+            });
+            
+            // 有规律生成苹果
+            appleSpawnTimer++;
+            if (appleSpawnTimer >= appleSpawnInterval) {
+                appleSpawnTimer = 0;
+                spawnApple();
+                appleSpawnInterval = Math.max(120, 180 - Math.floor(distance / 200) * 10);
+            }
+            
+            // 有规律生成怪物
+            monsterSpawnTimer++;
+            if (monsterSpawnTimer >= monsterSpawnInterval) {
+                monsterSpawnTimer = 0;
+                spawnMonster();
+                monsterSpawnInterval = Math.max(150, 240 - Math.floor(distance / 150) * 10);
+            }
+            
+            // 逐渐增加基础速度
+            if (distance % 200 < 1) {
+                baseSpeed = Math.min(8, 5 + distance * 0.001);
+                if (!boostActive) {
+                    gameSpeed = baseSpeed;
+                }
+            }
+        }
+        
+        // 绘制游戏
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            drawBackground();
+            drawGround();
+            
+            // 绘制苹果
+            apples.forEach(apple => {
+                if (!apple.collected) {
+                    drawApple(apple);
+                }
+            });
+            
+            // 绘制爱心
+            hearts.forEach(heart => {
+                if (!heart.collected) {
+                    drawHeart(heart);
+                }
+            });
+            
+            // 绘制怪物
+            monsters.forEach(monster => {
+                if (monster.alive || monster.y < canvas.height) {
+                    drawMonster(monster);
+                }
+            });
+            
+            // 绘制玩家
+            drawPlayer();
+            
+            // 绘制攻击特效
+            drawAttackEffects();
+            
+            // 绘制粒子
+            drawParticles();
+            
+            // 暂停界面
+            if (gameState === 'paused') {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#C0C0C0';
+                ctx.font = '30px "Press Start 2P"';
+                ctx.textAlign = 'center';
+                ctx.fillText('暂停', canvas.width / 2, canvas.height / 2);
+                ctx.font = '12px "Press Start 2P"';
+                ctx.fillStyle = '#fff';
+                ctx.fillText('按 P 继续', canvas.width / 2, canvas.height / 2 + 40);
+            }
+        }
+        
+        // 游戏主循环
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // 开始游戏
+        function startGame() {
+            gameState = 'playing';
+            document.getElementById('startScreen').classList.add('hidden');
+            resetGame();
+        }
+        
+        // 重新开始
+        function restartGame() {
+            gameState = 'playing';
+            document.getElementById('gameOverScreen').classList.add('hidden');
+            resetGame();
+        }
+        
+        // 重置游戏
+        function resetGame() {
+            score = 0;
+            distance = 0;
+            applesCollected = 0;
+            monstersKilled = 0;
+            baseSpeed = 5;
+            gameSpeed = 5;
+            boostActive = false;
+            boostTimer = 0;
+            
+            // 重置昼夜
+            dayNightTimer = 0;
+            lastHeartScore = 0;
+            
+            // 重置生成计时器
+            appleSpawnTimer = 0;
+            appleSpawnInterval = 180;
+            monsterSpawnTimer = 0;
+            monsterSpawnInterval = 240;
+            
+            player.y = groundY - player.height;
+            player.velocityY = 0;
+            player.isJumping = false;
+            player.isSwordAttacking = false;
+            player.isShieldAttacking = false;
+            player.attackTimer = 0;
+            player.attackCooldown = 0;
+            player.shieldCooldown = 0;
+            player.invincible = false;
+            player.invincibleTimer = 0;
+            player.health = 3;
+            
+            apples = [];
+            hearts = [];
+            monsters = [];
+            particles = [];
+            attackEffects = [];
+            
+            document.getElementById('score').textContent = '0';
+            document.getElementById('apples').textContent = '0';
+            document.getElementById('boostIndicator').classList.add('hidden');
+            updateHeartsUI();
+            
+            initClouds();
+            initStars();
+        }
+        
+        // 游戏结束
+        function gameOver() {
+            gameState = 'gameover';
+            document.getElementById('finalScore').textContent = Math.floor(score);
+            document.getElementById('distanceText').textContent = `距离: ${Math.floor(distance)} 米`;
+            document.getElementById('killsText').textContent = `击败怪物: ${monstersKilled}`;
+            document.getElementById('gameOverScreen').classList.remove('hidden');
+        }
+        
+        // 键盘事件
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+                e.preventDefault();
+                if (gameState === 'playing') {
+                    jump();
+                } else if (gameState === 'start') {
+                    startGame();
+                } else if (gameState === 'gameover') {
+                    restartGame();
+                }
+            }
+            
+            // E键 = 剑攻击
+            if (e.code === 'KeyE') {
+                e.preventDefault();
+                swordAttack();
+            }
+            
+            // R键 = 盾攻击
+            if (e.code === 'KeyR') {
+                e.preventDefault();
+                shieldAttack();
+            }
+            
+            if (e.code === 'KeyP') {
+                e.preventDefault();
+                if (gameState === 'playing') {
+                    gameState = 'paused';
+                } else if (gameState === 'paused') {
+                    gameState = 'playing';
+                }
+            }
+        });
+        
+        // 触摸事件（移动端支持）
+        let touchStartY = 0;
+        let touchStartTime = 0;
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            touchStartY = e.touches[0].clientY;
+            touchStartTime = Date.now();
+            
+            if (gameState === 'start') {
+                startGame();
+            } else if (gameState === 'gameover') {
+                restartGame();
+            }
+        });
+        
+        canvas.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            if (gameState === 'playing') {
+                const touchEndY = e.changedTouches[0].clientY;
+                const touchDuration = Date.now() - touchStartTime;
+                
+                if (touchStartY - touchEndY > 30) {
+                    jump();
+                } else if (touchDuration < 200) {
+                    // 短按 = 剑攻击
+                    swordAttack();
+                } else {
+                    // 长按 = 盾攻击
+                    shieldAttack();
+                }
+            }
+        });
+        
+        // 初始化
+        initClouds();
+        initStars();
+        player.y = groundY - player.height;
+        gameLoop();
+    </script>
+</body>
+</html>
